@@ -107,7 +107,8 @@ export default function CreatePage() {
   }, [type, data]);
 
   useEffect(() => {
-    if (mode !== "qr" || !target.current) return;
+    const targetElement = target.current;
+    if (mode !== "qr" || !targetElement) return;
     qr.current = new QRCodeStyling({
       width: Number(size),
       height: Number(size),
@@ -135,7 +136,6 @@ export default function CreatePage() {
       cornersSquareOptions: { color, type: "extra-rounded" },
       cornersDotOptions: { color, type: "dot" },
     } as Options);
-    const targetElement = target.current;
     targetElement.innerHTML = "";
     qr.current.append(targetElement);
     return () => {
@@ -722,7 +722,7 @@ export default function CreatePage() {
           {isQr ? (
             <>
               <div className="preview-well">
-                <div ref={target} />
+                <div ref={target} style={{ maxWidth: "100%" }} />
               </div>
               <div style={{ fontWeight: 700, marginTop: 16 }}>
                 {name || "Untitled QR"}

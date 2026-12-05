@@ -53,3 +53,13 @@
   .nav-create{font-size:0!important;gap:0!important;padding:11px}
   .nav-create svg{margin:0}
 }
+
+/* ===== Fix 4: grid blowout / horizontal overflow =====
+   আসল কারণ: preview-র QR canvas fixed 320px; grid column-এর min-width
+   auto থাকায় column ফুলে পুরো page viewport-এর বাইরে চলে যাচ্ছিল। */
+.create-grid>*{min-width:0}
+.preview-well>*{max-width:100%}
+.preview-well canvas,.preview-well svg{max-width:100%!important;height:auto!important}
+.field,select.field,input.field{max-width:100%}
+html,body{overflow-x:clip}
+@media(max-width:860px){.create-grid{grid-template-columns:minmax(0,1fr)}}
