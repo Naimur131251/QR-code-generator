@@ -7,6 +7,7 @@ export const QR_TYPES = [
   "wifi",
   "vcard",
   "whatsapp",
+  "telegram",
   "location",
 ] as const;
 export type QRType = (typeof QR_TYPES)[number];
@@ -41,6 +42,16 @@ export function makePayload(type: QRType, d: Record<string, string>) {
       const p = (d.phone || "").replace(/\D/g, "");
       if (!p) throw new Error("Enter WhatsApp number with country code");
       return `https://wa.me/${p}${d.message ? `?text=${encodeURIComponent(d.message)}` : ""}`;
+    }
+    case "telegram": {
+      const u = (d.username || "").trim();
+      if (!u) throw new Error("Enter a Telegram username or phone number");
+      if (/^[+]?[\d\s-]{7,}$/.test(u))
+        return `https://t.me/${u.replace(/[^\d+]/g, "")}`;
+      const name = u.replace(/^@/, "");
+      if (!/^[a-zA-Z0-9_]{4,}$/.test(name))
+        throw new Error("Enter a valid Telegram username");
+      return `https://t.me/${name}`;
     }
     case "location":
       if (!d.latitude || !d.longitude)

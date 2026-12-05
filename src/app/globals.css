@@ -63,3 +63,14 @@
 .field,select.field,input.field{max-width:100%}
 html,body{overflow-x:clip}
 @media(max-width:860px){.create-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* ===== Fix 5: install icon + rounded QR preview ===== */
+.qr-rounded{border-radius:18px;overflow:hidden;line-height:0}
+.qr-rounded canvas,.qr-rounded svg{border-radius:18px}
+@media(max-width:640px){.nav-install{display:inline-flex!important}}
+
+
+
+.theme-icon-sun{display:none!important}
+.dark .theme-icon-sun{display:grid!important}
+.dark .theme-icon-moon{display:none!important}

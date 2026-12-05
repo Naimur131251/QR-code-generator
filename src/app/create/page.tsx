@@ -11,6 +11,7 @@ import {
   validateBarcode,
 } from "@/lib/barcode";
 import { saveStatic } from "@/lib/store";
+import { typeLogo } from "@/lib/type-icons";
 
 const labels: Record<QRType, string> = {
   url: "Website URL",
@@ -21,6 +22,7 @@ const labels: Record<QRType, string> = {
   wifi: "Wi-Fi",
   vcard: "Contact card",
   whatsapp: "WhatsApp",
+  telegram: "Telegram",
   location: "Location",
 };
 const fields: Record<
@@ -62,6 +64,13 @@ const fields: Record<
     { key: "phone", label: "Number with country code", placeholder: "8801..." },
     { key: "message", label: "Prefilled message", placeholder: "Hello!" },
   ],
+  telegram: [
+    {
+      key: "username",
+      label: "Telegram username or phone",
+      placeholder: "@username or +8801...",
+    },
+  ],
   location: [
     { key: "latitude", label: "Latitude", placeholder: "23.8103" },
     { key: "longitude", label: "Longitude", placeholder: "90.4125" },
@@ -95,6 +104,8 @@ export default function CreatePage() {
   const [size, setSize] = useState("320");
   const [level, setLevel] = useState("H");
   const [logo, setLogo] = useState("");
+  const [autoIcon, setAutoIcon] = useState(true);
+  const effectiveLogo = logo || (autoIcon ? typeLogo(type) : undefined);
   const [name, setName] = useState("My QR Code");
   const target = useRef<HTMLDivElement>(null);
   const qr = useRef<QRCodeStyling | null>(null);
@@ -107,8 +118,7 @@ export default function CreatePage() {
   }, [type, data]);
 
   useEffect(() => {
-    const targetElement = target.current;
-    if (mode !== "qr" || !targetElement) return;
+    if (mode !== "qr" || !target.current) return;
     qr.current = new QRCodeStyling({
       width: Number(size),
       height: Number(size),
@@ -126,7 +136,7 @@ export default function CreatePage() {
           | "square",
       },
       backgroundOptions: { color: bg },
-      image: logo || undefined,
+      image: effectiveLogo,
       imageOptions: {
         crossOrigin: "anonymous",
         margin: 5,
@@ -136,12 +146,13 @@ export default function CreatePage() {
       cornersSquareOptions: { color, type: "extra-rounded" },
       cornersDotOptions: { color, type: "dot" },
     } as Options);
+    const targetElement = target.current;
     targetElement.innerHTML = "";
     qr.current.append(targetElement);
     return () => {
       targetElement.innerHTML = "";
     };
-  }, [mode, payload, color, bg, dot, size, level, logo]);
+  }, [mode, payload, color, bg, dot, size, level, effectiveLogo]);
 
   // ---- Barcode state ----
   const [bcFormat, setBcFormat] = useState<string>("CODE128");
@@ -500,6 +511,29 @@ export default function CreatePage() {
                   PNG, JPG or WebP · Maximum 1MB. Test scanning after adding a
                   logo.
                 </p>
+                <label
+                  style={{
+                    display: "flex",
+                    alignItems: "center",
+                    gap: 9,
+                    marginTop: 12,
+                    fontSize: 13,
+                    fontWeight: 600,
+                  }}
+                >
+                  <input
+                    type="checkbox"
+                    checked={autoIcon}
+                    disabled={!!logo}
+                    onChange={(e) => setAutoIcon(e.target.checked)}
+                  />{" "}
+                  Auto icon in the center (Wi-Fi, WhatsApp, Telegram...)
+                </label>
+                {logo ? (
+                  <p className="muted" style={{ fontSize: 11 }}>
+                    Custom logo uploaded — auto icon is off.
+                  </p>
+                ) : null}
               </div>
             </>
           ) : (
@@ -722,7 +756,11 @@ export default function CreatePage() {
           {isQr ? (
             <>
               <div className="preview-well">
-                <div ref={target} style={{ maxWidth: "100%" }} />
+                <div
+                  ref={target}
+                  className="qr-rounded"
+                  style={{ maxWidth: "100%" }}
+                />
               </div>
               <div style={{ fontWeight: 700, marginTop: 16 }}>
                 {name || "Untitled QR"}

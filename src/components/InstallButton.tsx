@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,30 +8,25 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
-const subscribeToDisplayMode = (onChange: () => void) => {
-  const mediaQuery = window.matchMedia("(display-mode: standalone)");
-  mediaQuery.addEventListener("change", onChange);
-  return () => mediaQuery.removeEventListener("change", onChange);
-};
-
-const getDisplayMode = () =>
-  window.matchMedia("(display-mode: standalone)").matches ||
-  (window.navigator as unknown as { standalone?: boolean }).standalone === true;
-
-/** Chrome/Edge/Android-এ native install prompt এলে বাটনটা দেখায়; iOS-এ Share → Add to Home Screen hint দেয়। */
 export function InstallButton() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
   const [installed, setInstalled] = useState(false);
-  const standalone =
-    useSyncExternalStore(subscribeToDisplayMode, getDisplayMode, () => false) ||
-    installed;
-  const isIos =
-    typeof navigator !== "undefined" &&
-    /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const [isIos, setIsIos] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
+    const inApp =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone ===
+        true;
+    if (inApp) {
+      setInstalled(true);
+      return;
+    }
+    setIsIos(/iphone|ipad|ipod/i.test(window.navigator.userAgent));
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
@@ -49,8 +44,7 @@ export function InstallButton() {
     };
   }, []);
 
-  if (standalone) return null;
-  if (!deferred && !isIos) return null;
+  if (!mounted || installed) return null;
 
   async function install() {
     if (deferred) {
@@ -59,19 +53,36 @@ export function InstallButton() {
       if (choice.outcome === "accepted") setDeferred(null);
       return;
     }
-    toast.info(
-      "iPhone/iPad: Safari-র Share বাটন → “Add to Home Screen” চাপলেই অ্যাপের মতো ইনস্টল হবে",
-    );
+    if (isIos) {
+      toast.info(
+        "iPhone: Safari-র নিচের Share বাটন → “Add to Home Screen” চাপলেই ইনস্টল হবে",
+      );
+    } else {
+      toast.info(
+        "ব্রাউজারের ⋮ মেনু থেকে “Install app” / “Add to Home screen” বেছে নাও",
+      );
+    }
   }
 
   return (
     <button
       type="button"
-      className="btn ghost"
       onClick={install}
-      style={{ fontSize: 14, padding: "9px 13px" }}
+      aria-label="App ইনস্টল করো"
+      title="Install app"
+      style={{
+        display: "grid",
+        placeItems: "center",
+        width: 40,
+        height: 40,
+        borderRadius: 12,
+        border: "1px solid var(--line)",
+        background: "var(--panel)",
+        color: "var(--ink)",
+        flexShrink: 0,
+      }}
     >
-      <Download size={16} /> Install app
+      <Download size={18} />
     </button>
   );
 }

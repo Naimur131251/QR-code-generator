@@ -1,24 +1,8 @@
 "use client";
-import { useSyncExternalStore } from "react";
+import { useEffect } from "react";
 import { Moon, Sun } from "lucide-react";
 
 export type ThemeMode = "light" | "dark";
-
-const THEME_CHANGE_EVENT = "qr-theme-change";
-
-function subscribeToTheme(onChange: () => void) {
-  window.addEventListener(THEME_CHANGE_EVENT, onChange);
-  return () => window.removeEventListener(THEME_CHANGE_EVENT, onChange);
-}
-
-export function getStoredTheme(): ThemeMode {
-  if (
-    typeof document !== "undefined" &&
-    document.documentElement.classList.contains("dark")
-  )
-    return "dark";
-  return "light";
-}
 
 export function applyTheme(mode: ThemeMode) {
   document.documentElement.classList.toggle("dark", mode === "dark");
@@ -28,28 +12,31 @@ export function applyTheme(mode: ThemeMode) {
   } catch {
     /* ignore */
   }
-  window.dispatchEvent(new Event(THEME_CHANGE_EVENT));
 }
 
-/** layout-এর inline script প্রথম paint-এর আগেই .dark বসিয়ে দেয়; এই বাটন শুধু toggle করে। */
 export function ThemeToggle() {
-  const theme = useSyncExternalStore(
-    subscribeToTheme,
-    getStoredTheme,
-    () => "light",
-  );
+  useEffect(() => {
+    let stored: string | null = null;
+    try {
+      stored = localStorage.getItem("qr-theme");
+    } catch {
+      /* ignore */
+    }
+    if (stored === "light") applyTheme("light");
+    else if (stored === "dark") applyTheme("dark");
+  }, []);
+
   function toggle() {
-    const next: ThemeMode = theme === "dark" ? "light" : "dark";
-    applyTheme(next);
+    const isDark = document.documentElement.classList.contains("dark");
+    applyTheme(isDark ? "light" : "dark");
   }
+
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={
-        theme === "dark" ? "Light mode চালু করো" : "Dark mode চালু করো"
-      }
-      title={theme === "dark" ? "Light mode" : "Dark mode"}
+      aria-label="Theme বদলাও (dark / light)"
+      title="Dark / Light"
       style={{
         display: "grid",
         placeItems: "center",
@@ -62,10 +49,18 @@ export function ThemeToggle() {
         flexShrink: 0,
       }}
     >
-      {theme === "dark" ? <Sun size={18} /> : <Moon size={18} />}
+      <span
+        className="theme-icon-sun"
+        style={{ display: "grid", placeItems: "center" }}
+      >
+        <Sun size={18} />
+      </span>
+      <span
+        className="theme-icon-moon"
+        style={{ display: "grid", placeItems: "center" }}
+      >
+        <Moon size={18} />
+      </span>
     </button>
   );
 }
-
-/** <head>-এ বসানোর জন্য — saved theme না থাকলে system preference, default light। FOUC ঠেকায়। */
-export const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("qr-theme");if(t!=="dark"&&t!=="light"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}if(t==="dark"){document.documentElement.classList.add("dark");document.documentElement.style.colorScheme="dark";}}catch(e){}})();`;

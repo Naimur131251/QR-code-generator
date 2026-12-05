@@ -3,7 +3,6 @@ import "./globals.css";
 import { Toaster } from "sonner";
 import { Navbar } from "@/components/Navbar";
 import { PwaRegister } from "@/components/PwaRegister";
-import { THEME_INIT_SCRIPT } from "@/components/ThemeToggle";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
 
@@ -24,6 +23,7 @@ export const metadata: Metadata = {
     ],
   },
 };
+
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#5b5ce2" },
@@ -32,6 +32,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
 };
+
 export default function RootLayout({
   children,
 }: {
@@ -41,11 +42,10 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={cn("font-sans", geist.variable)}
+      data-scroll-behavior="smooth"
+      className={cn("font-sans", geist.variable, "dark")}
+      style={{ colorScheme: "dark" }}
     >
-      <head>
-        <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
-      </head>
       <body>
         <Navbar />
         {children}
