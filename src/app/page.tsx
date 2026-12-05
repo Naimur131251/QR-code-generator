@@ -1,6 +1,8 @@
 import Link from "next/link";
 import {
   ArrowUpRight,
+  Barcode,
+  MoonStar,
   Download,
   Palette,
   ChartNoAxesCombined,
@@ -28,6 +30,16 @@ const features = [
     desc: "Track scan activity and update destinations without reprinting.",
   },
   {
+    icon: Barcode,
+    title: "Barcodes too",
+    desc: "CODE128, EAN-13, UPC, CODE39 and more — with print-ready PNG, JPG and SVG exports.",
+  },
+  {
+    icon: MoonStar,
+    title: "Dark mode + installable",
+    desc: "Light/dark theme toggle, and install it as an app that works offline.",
+  },
+  {
     icon: ShieldCheck,
     title: "No account required",
     desc: "Create static QR codes instantly, with no sign-up.",
@@ -43,15 +55,9 @@ const types = [
 export default function Home() {
   return (
     <main>
-      <section
-        style={{
-          padding: "82px 0 64px",
-          background:
-            "radial-gradient(ellipse at 80% 15%,#e4e5ff 0,transparent 38%),linear-gradient(180deg,#fff,#f7f8fc)",
-        }}
-      >
+      <section className="hero-section" style={{ padding: "82px 0 64px" }}>
         <div
-          className="container"
+          className="container hero-grid"
           style={{
             display: "grid",
             gridTemplateColumns: "1.2fr .8fr",
@@ -70,7 +76,7 @@ export default function Home() {
                 fontWeight: 850,
               }}
             >
-              Create QR codes
+              Create QR codes & barcodes
               <br />
               <span style={{ color: "#5b5ce2" }}>that stand out.</span>
             </h1>
@@ -78,8 +84,8 @@ export default function Home() {
               className="muted"
               style={{ fontSize: 18, lineHeight: 1.7, maxWidth: 570 }}
             >
-              Generate, customize and manage beautiful QR codes in one simple
-              workspace. Start for free, no account required.
+              Generate, customize and manage beautiful QR codes and barcodes in
+              one simple workspace. Start for free, no account required.
             </p>
             <div
               style={{
@@ -97,7 +103,8 @@ export default function Home() {
               </Link>
             </div>
             <div className="muted" style={{ fontSize: 13, marginTop: 22 }}>
-              ✓ Static QR codes · ✓ Dynamic QR links · ✓ PNG, JPG & SVG
+              ✓ Static QR codes · ✓ 8 barcode formats · ✓ Dynamic QR links · ✓
+              PNG, JPG & SVG
             </div>
           </div>
           <div
@@ -114,7 +121,7 @@ export default function Home() {
               style={{
                 display: "inline-grid",
                 placeItems: "center",
-                background: "#f0f0ff",
+                background: "var(--brand-soft)",
                 padding: 24,
                 borderRadius: 24,
               }}
@@ -151,8 +158,8 @@ export default function Home() {
             <article className="panel" key={f.title} style={{ padding: 24 }}>
               <div
                 style={{
-                  color: "#5b5ce2",
-                  background: "#f0f0ff",
+                  color: "var(--brand-strong)",
+                  background: "var(--brand-soft)",
                   width: 44,
                   height: 44,
                   borderRadius: 13,
@@ -173,7 +180,7 @@ export default function Home() {
           ))}
         </div>
       </section>
-      <section style={{ background: "#fff", padding: "56px 0" }}>
+      <section className="soft-section" style={{ padding: "56px 0" }}>
         <div className="container">
           <div className="eyebrow">Ready for every use case</div>
           <h2 style={{ fontSize: 32, margin: "10px 0 24px" }}>
@@ -192,7 +199,7 @@ export default function Home() {
                   gap: 13,
                 }}
               >
-                <Icon color="#5b5ce2" />
+                <Icon color="var(--brand-strong)" />
                 <b>{label}</b>
                 <ArrowUpRight size={16} style={{ marginLeft: "auto" }} />
               </Link>
@@ -206,6 +213,8 @@ export default function Home() {
           padding: "28px 0",
           fontSize: 13,
           display: "flex",
+          flexWrap: "wrap",
+          gap: 10,
           justifyContent: "space-between",
         }}
       >
