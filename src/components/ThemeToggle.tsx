@@ -14,7 +14,14 @@ export function applyTheme(mode: ThemeMode) {
   }
 }
 
+/**
+ * Icon server/client-এ সবসময় একই DOM: দুটো icon-ই render হয়,
+ * কোনটা দেখা যাবে সেটা ঠিক করে html.dark class অনুযায়ী CSS
+ * (globals.css-এর .theme-icon-sun/.theme-icon-moon নিয়ম)।
+ * তাই state/snapshot যাই হোক, hydration mismatch হওয়া অসম্ভব।
+ */
 export function ThemeToggle() {
+  /* Saved পছন্দ mount-এ শুধু DOM class-এ apply হয় — কোনো re-render না */
   useEffect(() => {
     let stored: string | null = null;
     try {
@@ -49,16 +56,10 @@ export function ThemeToggle() {
         flexShrink: 0,
       }}
     >
-      <span
-        className="theme-icon-sun"
-        style={{ display: "grid", placeItems: "center" }}
-      >
+      <span className="theme-icon-sun" style={{ display: "grid", placeItems: "center" }}>
         <Sun size={18} />
       </span>
-      <span
-        className="theme-icon-moon"
-        style={{ display: "grid", placeItems: "center" }}
-      >
+      <span className="theme-icon-moon" style={{ display: "grid", placeItems: "center" }}>
         <Moon size={18} />
       </span>
     </button>

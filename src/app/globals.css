@@ -69,8 +69,7 @@ html,body{overflow-x:clip}
 .qr-rounded canvas,.qr-rounded svg{border-radius:18px}
 @media(max-width:640px){.nav-install{display:inline-flex!important}}
 
-
-
+/* ===== Theme toggle icons: CSS-driven (hydration-proof) ===== */
 .theme-icon-sun{display:none!important}
 .dark .theme-icon-sun{display:grid!important}
 .dark .theme-icon-moon{display:none!important}
