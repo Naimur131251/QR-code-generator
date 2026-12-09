@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { OpenScanRedirect } from "@/components/OpenScanRedirect";
 import {
   ArrowUpRight,
   Barcode,
@@ -56,6 +57,7 @@ const types = [
 export default function Home() {
   return (
     <main>
+      <OpenScanRedirect />
       <section className="hero-section" style={{ padding: "82px 0 64px" }}>
         <div
           className="container hero-grid"

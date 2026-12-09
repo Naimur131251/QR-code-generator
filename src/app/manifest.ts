@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "NScan — QR & Barcode Scanner",
     short_name: "NScan",
     description: "Scan, create and manage QR codes and barcodes.",
-    start_url: "/",
+    start_url: "/scan",
     scope: "/",
     display: "standalone",
     orientation: "portrait",
