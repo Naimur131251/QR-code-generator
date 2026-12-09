@@ -99,10 +99,11 @@ export default function ScanPage() {
       if (!scannerRef.current) scannerRef.current = new H5(READER_ID);
       const scanner = scannerRef.current;
       if (runningRef.current) await stopScanner();
-      const size = Math.min(Math.floor(window.innerWidth * 0.74), 320);
+      // qrbox দিলে library নিজে সাদা বাক্স আঁকে — তাই qrbox ছাড়াই
+      // full-frame decode; gold frame শুধু visual guide হিসেবে থাকে।
       await scanner.start(
         { facingMode: mode },
-        { fps: 10, qrbox: { width: size, height: size } },
+        { fps: 10 },
         (decodedText, decodedResult) => {
           const fmt = decodedResult?.result?.format?.formatName ?? "QR_CODE";
           void stopScanner();
