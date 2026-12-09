@@ -1,0 +1,14 @@
+[
+    {
+        "relation": [
+            "delegate_permission/common.handle_all_urls"
+        ],
+        "target": {
+            "namespace": "android_app",
+            "package_name": "app.vercel.naimur_qr_code_generator.twa",
+            "sha256_cert_fingerprints": [
+                "6F:CF:AA:0A:71:8A:38:22:65:19:0F:7B:FA:7D:D4:69:E4:47:47:0E:94:67:CC:BC:34:6A:A5:FC:27:53:60:7B"
+            ]
+        }
+    }
+]
