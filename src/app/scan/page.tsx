@@ -87,8 +87,7 @@ export default function ScanPage() {
       const { Html5Qrcode: H5 } = await import("html5-qrcode");
       const tmp = new H5("qr-scan-file-reader");
       const res = await tmp.scanFile(file, false);
-      const fmt = res?.result?.format?.formatName ?? "QR_CODE";
-      setResult({ text: res.text, format: fmt });
+      setResult({ text: res, format: "QR_CODE" });
       setSaved(false);
       setCopied(false);
       try { navigator.vibrate?.(150); } catch { /* ignore */ }
@@ -99,7 +98,6 @@ export default function ScanPage() {
 
   useEffect(() => {
     return () => { void stopScanner(); };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isUrl = result ? /^https?:\/\/\S+$/i.test(result.text.trim()) : false;
