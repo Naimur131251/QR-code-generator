@@ -2,9 +2,9 @@ import type { MetadataRoute } from "next";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "QR Studio — QR & Barcode Generator",
-    short_name: "QR Studio",
-    description: "Create, customize and manage QR codes and barcodes.",
+    name: "NScan — QR & Barcode Scanner",
+    short_name: "NScan",
+    description: "Scan, create and manage QR codes and barcodes.",
     start_url: "/",
     scope: "/",
     display: "standalone",
@@ -17,7 +17,9 @@ export default function manifest(): MetadataRoute.Manifest {
         name: "Scan QR / Barcode",
         short_name: "Scan",
         url: "/scan",
-        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+        icons: [
+          { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
+        ],
       },
     ],
     icons: [

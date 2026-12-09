@@ -11,7 +11,9 @@ import {
   Globe,
   Contact,
   Mail,
-  MessageCircle, ScanLine} from "lucide-react";
+  MessageCircle,
+  ScanLine,
+} from "lucide-react";
 const features = [
   {
     icon: Palette,
@@ -97,7 +99,11 @@ export default function Home() {
               <Link className="btn" href="/create">
                 Start creating <ArrowUpRight size={18} />
               </Link>
-              <Link className="btn" href="/scan" style={{ background: "#0ea5e9" }}>
+              <Link
+                className="btn"
+                href="/scan"
+                style={{ background: "#0ea5e9" }}
+              >
                 Scan QR / Barcode <ScanLine size={18} />
               </Link>
               <Link className="btn ghost" href="/my-qr">
@@ -105,8 +111,8 @@ export default function Home() {
               </Link>
             </div>
             <div className="muted" style={{ fontSize: 13, marginTop: 22 }}>
-              ✓ Camera scan · ✓ Static QR codes · ✓ 8 barcode formats · ✓ Dynamic QR links · ✓
-              PNG, JPG & SVG
+              ✓ Camera scan · ✓ Static QR codes · ✓ 8 barcode formats · ✓
+              Dynamic QR links · ✓ PNG, JPG & SVG
             </div>
           </div>
           <div
@@ -220,7 +226,7 @@ export default function Home() {
           justifyContent: "space-between",
         }}
       >
-        <span>© 2026 QR Studio</span>
+        <span>© 2026 NScan</span>
         <span>Made for simple, useful connections.</span>
       </footer>
     </main>

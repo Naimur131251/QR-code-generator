@@ -11,10 +11,10 @@ import { cn } from "@/lib/utils";
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
 export const metadata: Metadata = {
-  title: "QR Studio — QR & Barcode Generator",
+  title: "NScan — QR & Barcode Scanner",
   description: "Create, customize and manage QR codes and barcodes.",
   manifest: "/manifest.webmanifest",
-  appleWebApp: { capable: true, statusBarStyle: "default", title: "QR Studio" },
+  appleWebApp: { capable: true, statusBarStyle: "default", title: "NScan" },
   icons: {
     icon: [
       { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },

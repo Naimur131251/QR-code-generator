@@ -48,7 +48,9 @@ export function Navbar() {
           >
             <QrCode size={22} />
           </span>
-          QR Studio
+          <span>
+            <span style={{ color: "var(--brand-strong)" }}>N</span>Scan
+          </span>
         </Link>
         <nav className="desktop-nav">
           <Link className="navlink" href="/">

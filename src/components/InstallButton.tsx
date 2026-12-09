@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useState, useSyncExternalStore } from "react";
 import { Download } from "lucide-react";
 import { toast } from "sonner";
 
@@ -8,25 +8,33 @@ type BeforeInstallPromptEvent = Event & {
   userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
 };
 
+const subscribe = () => () => {};
+const getMountedSnapshot = () => true;
+const getServerMountedSnapshot = () => false;
+
 export function InstallButton() {
   const [deferred, setDeferred] = useState<BeforeInstallPromptEvent | null>(
     null,
   );
   const [installed, setInstalled] = useState(false);
-  const [isIos, setIsIos] = useState(false);
-  const [mounted, setMounted] = useState(false);
+  const mounted = useSyncExternalStore(
+    subscribe,
+    getMountedSnapshot,
+    getServerMountedSnapshot,
+  );
+  const inApp =
+    mounted &&
+    (window.matchMedia("(display-mode: standalone)").matches ||
+      (window.navigator as unknown as { standalone?: boolean }).standalone ===
+        true);
+  const isIos = mounted && /iphone|ipad|ipod/i.test(window.navigator.userAgent);
 
   useEffect(() => {
-    setMounted(true);
-    const inApp =
+    const alreadyInstalled =
       window.matchMedia("(display-mode: standalone)").matches ||
       (window.navigator as unknown as { standalone?: boolean }).standalone ===
         true;
-    if (inApp) {
-      setInstalled(true);
-      return;
-    }
-    setIsIos(/iphone|ipad|ipod/i.test(window.navigator.userAgent));
+    if (alreadyInstalled) return;
     const onPrompt = (e: Event) => {
       e.preventDefault();
       setDeferred(e as BeforeInstallPromptEvent);
@@ -34,7 +42,7 @@ export function InstallButton() {
     const onInstalled = () => {
       setInstalled(true);
       setDeferred(null);
-      toast.success("QR Studio ইনস্টল হয়ে গেছে");
+      toast.success("NScan ইনস্টল হয়ে গেছে");
     };
     window.addEventListener("beforeinstallprompt", onPrompt);
     window.addEventListener("appinstalled", onInstalled);
@@ -44,7 +52,7 @@ export function InstallButton() {
     };
   }, []);
 
-  if (!mounted || installed) return null;
+  if (!mounted || installed || inApp) return null;
 
   async function install() {
     if (deferred) {
