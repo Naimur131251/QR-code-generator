@@ -3,75 +3,172 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { Html5Qrcode } from "html5-qrcode";
 import {
   Camera,
-  Copy,
   Check,
+  Copy,
   ExternalLink,
+  Flashlight,
+  FlashlightOff,
   ImageUp,
   RefreshCw,
-  ScanLine,
   SwitchCamera,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import { saveStatic } from "@/lib/store";
 
 type ScanResult = { text: string; format: string };
+type ZoomCaps = { min: number; max: number; step: number; value: number };
 
 const READER_ID = "qr-scan-reader";
 
 export default function ScanPage() {
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const runningRef = useRef(false);
+  const startingRef = useRef(false);
   const [scanning, setScanning] = useState(false);
   const [facing, setFacing] = useState<"environment" | "user">("environment");
+  const [torchOn, setTorchOn] = useState(false);
+  const [zoom, setZoom] = useState<ZoomCaps | null>(null);
   const [result, setResult] = useState<ScanResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const [autoSaved, setAutoSaved] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
+  const lastScanRef = useRef<{ sig: string; at: number }>({ sig: "", at: 0 });
 
   async function stopScanner() {
     const s = scannerRef.current;
     if (s && runningRef.current) {
       runningRef.current = false;
-      try { await s.stop(); } catch { /* already stopped */ }
-      try { s.clear(); } catch { /* ignore */ }
+      try {
+        await s.stop();
+      } catch {
+        /* already stopped */
+      }
+      try {
+        s.clear();
+      } catch {
+        /* ignore */
+      }
     }
     setScanning(false);
+    setTorchOn(false);
+    setZoom(null);
+  }
+
+  /** Scan সফল হলেই History-তে auto-save; একই code পরপর দুবার হলে একবারই। */
+  async function autoSaveScan(text: string, format: string) {
+    const sig = `${format}|${text}`;
+    const now = Date.now();
+    if (
+      lastScanRef.current.sig === sig &&
+      now - lastScanRef.current.at < 30000
+    ) {
+      setAutoSaved(true);
+      return;
+    }
+    lastScanRef.current = { sig, at: now };
+    const barcode = format !== "QR_CODE";
+    try {
+      await saveStatic({
+        id: `scan-${now}`,
+        name: text.slice(0, 40),
+        type: "scan",
+        content: { value: text },
+        payload: text,
+        design: {},
+        createdAt: new Date(now).toISOString(),
+        kind: barcode ? "barcode" : "qr",
+        format,
+      });
+      setAutoSaved(true);
+    } catch {
+      /* storage unavailable — scan result তবু দেখা যাবে */
+    }
   }
 
   async function startScanner(mode: "environment" | "user") {
+    if (startingRef.current) return;
+    startingRef.current = true;
     setError(null);
     setResult(null);
-    setSaved(false);
+    setAutoSaved(false);
     setCopied(false);
     try {
       const { Html5Qrcode: H5 } = await import("html5-qrcode");
       if (!scannerRef.current) scannerRef.current = new H5(READER_ID);
       const scanner = scannerRef.current;
       if (runningRef.current) await stopScanner();
+      const size = Math.min(Math.floor(window.innerWidth * 0.74), 320);
       await scanner.start(
         { facingMode: mode },
-        {
-          fps: 10,
-          qrbox: (w: number, h: number) => ({
-            width: Math.min(Math.floor(w * 0.88), 340),
-            height: Math.min(Math.floor(h * 0.62), 240),
-          }),
-        },
+        { fps: 10, qrbox: { width: size, height: size } },
         (decodedText, decodedResult) => {
           const fmt = decodedResult?.result?.format?.formatName ?? "QR_CODE";
           void stopScanner();
           setResult({ text: decodedText, format: fmt });
-          try { navigator.vibrate?.(150); } catch { /* ignore */ }
+          void autoSaveScan(decodedText, fmt);
+          try {
+            navigator.vibrate?.(150);
+          } catch {
+            /* ignore */
+          }
         },
-        () => { /* প্রতি frame-এর ব্যর্থতা উপেক্ষা */ }
+        () => {
+          /* frame miss — ignore */
+        },
       );
       runningRef.current = true;
       setScanning(true);
+      // zoom capability থাকলে slider দেখাও
+      try {
+        const caps = scanner.getRunningTrackCapabilities() as unknown as {
+          zoom?: { min: number; max: number; step: number };
+        };
+        if (caps?.zoom && caps.zoom.max > caps.zoom.min) {
+          setZoom({
+            min: caps.zoom.min,
+            max: caps.zoom.max,
+            step: caps.zoom.step || 0.1,
+            value: caps.zoom.min,
+          });
+        }
+      } catch {
+        /* zoom unsupported */
+      }
     } catch {
       setError(
-        "Camera চালু করা যায়নি। Browser-কে camera permission দাও (address bar-এর পাশের lock/camera icon থেকে), অথবা নিচে ছবি থেকে scan করো।"
+        "Camera চালু করা যায়নি। Browser-কে camera permission দাও, অথবা ছবি থেকে scan করো।",
       );
+    } finally {
+      startingRef.current = false;
+    }
+  }
+
+  async function toggleTorch() {
+    const scanner = scannerRef.current;
+    if (!scanner || !runningRef.current) return;
+    const next = !torchOn;
+    try {
+      await scanner.applyVideoConstraints({
+        advanced: [{ torch: next }],
+      } as unknown as MediaTrackConstraints);
+      setTorchOn(next);
+    } catch {
+      toast.error("এই device-এ flash চালু করা যাচ্ছে না");
+    }
+  }
+
+  async function applyZoom(value: number) {
+    const scanner = scannerRef.current;
+    if (!scanner || !runningRef.current) return;
+    setZoom((z) => (z ? { ...z, value } : z));
+    try {
+      await scanner.applyVideoConstraints({
+        advanced: [{ zoom: value }],
+      } as unknown as MediaTrackConstraints);
+    } catch {
+      /* ignore */
     }
   }
 
@@ -86,18 +183,34 @@ export default function ScanPage() {
     try {
       const { Html5Qrcode: H5 } = await import("html5-qrcode");
       const tmp = new H5("qr-scan-file-reader");
-      const res = await tmp.scanFile(file, false);
-      setResult({ text: res, format: "QR_CODE" });
-      setSaved(false);
+      const res = await tmp.scanFileV2(file, false);
+      const fmt = res?.result?.format?.formatName ?? "QR_CODE";
+      await stopScanner();
+      setResult({ text: res.decodedText, format: fmt });
+      void autoSaveScan(res.decodedText, fmt);
+      setAutoSaved(false);
       setCopied(false);
-      try { navigator.vibrate?.(150); } catch { /* ignore */ }
+      try {
+        navigator.vibrate?.(150);
+      } catch {
+        /* ignore */
+      }
     } catch {
-      setError("এই ছবিতে কোনো QR / barcode পাওয়া যায়নি। আরেকটা পরিষ্কার ছবি দিয়ে চেষ্টা করো।");
+      setError(
+        "এই ছবিতে কোনো QR / barcode পাওয়া যায়নি। আরেকটা পরিষ্কার ছবি দিয়ে চেষ্টা করো।",
+      );
     }
   }
 
   useEffect(() => {
-    return () => { void stopScanner(); };
+    const t = setTimeout(() => {
+      void startScanner("environment");
+    }, 0);
+    return () => {
+      clearTimeout(t);
+      void stopScanner();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const isUrl = result ? /^https?:\/\/\S+$/i.test(result.text.trim()) : false;
@@ -114,115 +227,275 @@ export default function ScanPage() {
     }
   }
 
-  async function saveToHistory() {
-    if (!result) return;
-    await saveStatic({
-      id: `scan-${Date.now()}`,
-      name: result.text.slice(0, 40),
-      type: "scan",
-      content: { value: result.text },
-      payload: result.text,
-      design: {},
-      createdAt: new Date().toISOString(),
-      kind: isBarcode ? "barcode" : "qr",
-      format: result.format,
-    });
-    setSaved(true);
-    toast.success("History-তে save হয়েছে");
-  }
-
-  const btnRow: CSSProperties = { display: "flex", gap: 10, flexWrap: "wrap", marginTop: 16 };
+  const ctrlBtn: CSSProperties = {
+    display: "grid",
+    justifyItems: "center",
+    gap: 6,
+    background: "transparent",
+    border: 0,
+    color: "#fff",
+    fontSize: 13,
+    fontWeight: 600,
+    minWidth: 76,
+    cursor: "pointer",
+  };
+  const ctrlIcon: CSSProperties = {
+    width: 46,
+    height: 46,
+    borderRadius: 999,
+    display: "grid",
+    placeItems: "center",
+    background: "rgba(255,255,255,.12)",
+    border: "1px solid rgba(255,255,255,.25)",
+  };
 
   return (
-    <main className="container" style={{ padding: "44px 0 70px", maxWidth: 640 }}>
-      <div className="eyebrow">Scanner</div>
-      <h1 style={{ display: "flex", alignItems: "center", gap: 12 }}>
-        <ScanLine size={30} /> QR / Barcode Scan
-      </h1>
-      <p className="muted" style={{ marginTop: 6 }}>
-        Camera দিয়ে যেকোনো QR code বা barcode scan করো — অথবা গ্যালারির ছবি থেকেও scan করা যাবে।
-      </p>
+    <main className="scan-stage">
+      <div id={READER_ID} className="scan-video" />
+      <div id="qr-scan-file-reader" style={{ display: "none" }} />
 
+      {/* ওপরের controls: Light / Scan image / Flip */}
       <div
-        className="panel"
-        style={{ padding: 18, marginTop: 22 }}
+        style={{
+          position: "absolute",
+          top: 14,
+          left: 0,
+          right: 0,
+          display: "flex",
+          justifyContent: "center",
+          gap: 8,
+          zIndex: 5,
+        }}
       >
-        <div
-          id={READER_ID}
-          style={{
-            width: "100%",
-            minHeight: scanning ? 280 : 0,
-            borderRadius: 14,
-            overflow: "hidden",
-            background: scanning ? "#000" : "transparent",
-          }}
-        />
-        <div id="qr-scan-file-reader" style={{ display: "none" }} />
+        <button
+          type="button"
+          style={ctrlBtn}
+          onClick={toggleTorch}
+          disabled={!scanning}
+        >
+          <span
+            style={{
+              ...ctrlIcon,
+              background: torchOn ? "#f59e0b" : "rgba(255,255,255,.12)",
+              color: torchOn ? "#111" : "#fff",
+            }}
+          >
+            {torchOn ? <Flashlight size={21} /> : <FlashlightOff size={21} />}
+          </span>
+          Light
+        </button>
+        <button
+          type="button"
+          style={ctrlBtn}
+          onClick={() => fileRef.current?.click()}
+        >
+          <span style={ctrlIcon}>
+            <ImageUp size={21} />
+          </span>
+          Scan image
+        </button>
+        <button
+          type="button"
+          style={ctrlBtn}
+          onClick={flipCamera}
+          disabled={!scanning}
+        >
+          <span style={ctrlIcon}>
+            <SwitchCamera size={21} />
+          </span>
+          Flip
+        </button>
+      </div>
 
-        {!scanning && !result && (
-          <div style={{ textAlign: "center", padding: "26px 10px" }}>
-            <Camera size={44} style={{ opacity: 0.5 }} />
-            <div style={btnRow}>
-              <button type="button" className="btn" style={{ flex: 1, justifyContent: "center" }} onClick={() => startScanner(facing)}>
-                <Camera size={18} /> Camera দিয়ে scan করো
-              </button>
-              <button type="button" className="btn ghost" style={{ flex: 1, justifyContent: "center" }} onClick={() => fileRef.current?.click()}>
-                <ImageUp size={18} /> ছবি থেকে scan
-              </button>
-            </div>
-          </div>
-        )}
+      {/* viewfinder */}
+      {scanning && !result && (
+        <div className="scan-frame" aria-hidden>
+          <span className="scan-corner tl" />
+          <span className="scan-corner tr" />
+          <span className="scan-corner bl" />
+          <span className="scan-corner br" />
+          <span className="scan-line" />
+        </div>
+      )}
 
-        {scanning && (
-          <div style={btnRow}>
-            <button type="button" className="btn ghost" style={{ flex: 1, justifyContent: "center" }} onClick={flipCamera}>
-              <SwitchCamera size={18} /> Camera বদলাও
-            </button>
-            <button type="button" className="btn" style={{ flex: 1, justifyContent: "center", background: "#dc2626" }} onClick={() => void stopScanner()}>
-              বন্ধ করো
-            </button>
-          </div>
-        )}
-
-        {error && (
-          <p style={{ marginTop: 14, color: "#dc2626", fontWeight: 600, fontSize: 14 }}>{error}</p>
-        )}
-
-        {result && (
-          <div style={{ marginTop: 6 }}>
-            <div
+      {/* নিচের অংশ: hint / zoom / error / start */}
+      <div
+        style={{
+          position: "absolute",
+          left: 0,
+          right: 0,
+          bottom: 0,
+          padding: "18px 20px 22px",
+          zIndex: 5,
+          background: "linear-gradient(transparent, rgba(0,0,0,.55))",
+        }}
+      >
+        {scanning && !result && (
+          <>
+            <p
               style={{
-                border: "1px solid var(--line)",
-                borderRadius: 14,
-                padding: "14px 16px",
-                background: "var(--panel-2, rgba(127,127,180,.07))",
-                wordBreak: "break-all",
+                color: "#e5e7eb",
+                textAlign: "center",
+                fontSize: 14,
+                margin: "0 0 10px",
               }}
             >
-              <div className="muted" style={{ fontSize: 12, fontWeight: 700, letterSpacing: 0.4 }}>
-                {isBarcode ? `BARCODE · ${result.format}` : "QR CODE"}
+              QR / barcode-টা বাক্সের ভেতরে ধরো
+            </p>
+            {zoom && (
+              <div
+                style={{
+                  display: "flex",
+                  alignItems: "center",
+                  gap: 12,
+                  maxWidth: 420,
+                  margin: "0 auto",
+                }}
+              >
+                <span style={{ color: "#fff", fontSize: 18 }}>−</span>
+                <input
+                  type="range"
+                  min={zoom.min}
+                  max={zoom.max}
+                  step={zoom.step}
+                  value={zoom.value}
+                  onChange={(e) => void applyZoom(Number(e.target.value))}
+                  style={{ flex: 1, accentColor: "#f59e0b" }}
+                  aria-label="Zoom"
+                />
+                <span style={{ color: "#fff", fontSize: 18 }}>+</span>
               </div>
-              <div style={{ fontWeight: 650, marginTop: 5 }}>{result.text}</div>
-            </div>
-            <div style={btnRow}>
-              {isUrl && (
-                <a className="btn" href={result.text.trim()} target="_blank" rel="noreferrer" style={{ justifyContent: "center" }}>
-                  <ExternalLink size={17} /> Link খোলো
-                </a>
-              )}
-              <button type="button" className="btn ghost" onClick={copyResult} style={{ justifyContent: "center" }}>
-                {copied ? <Check size={17} /> : <Copy size={17} />} {copied ? "Copied" : "Copy"}
-              </button>
-              <button type="button" className="btn ghost" onClick={saveToHistory} disabled={saved} style={{ justifyContent: "center" }}>
-                {saved ? <Check size={17} /> : null} {saved ? "Saved" : "History-তে রাখো"}
-              </button>
-              <button type="button" className="btn" onClick={() => startScanner(facing)} style={{ justifyContent: "center" }}>
-                <RefreshCw size={17} /> আবার scan
-              </button>
-            </div>
+            )}
+          </>
+        )}
+        {!scanning && !result && (
+          <div style={{ textAlign: "center" }}>
+            {error && (
+              <p
+                style={{
+                  color: "#fca5a5",
+                  fontWeight: 600,
+                  fontSize: 14,
+                  margin: "0 0 12px",
+                }}
+              >
+                {error}
+              </p>
+            )}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => startScanner(facing)}
+              style={{ padding: "13px 22px" }}
+            >
+              <Camera size={18} /> Camera চালু করো
+            </button>
           </div>
         )}
       </div>
+
+      {/* result sheet */}
+      {result && (
+        <div
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            zIndex: 6,
+            background: "var(--panel)",
+            borderTop: "1px solid var(--line)",
+            borderRadius: "20px 20px 0 0",
+            padding: "18px 20px 22px",
+            maxHeight: "62%",
+            overflowY: "auto",
+          }}
+        >
+          <div
+            style={{
+              display: "flex",
+              justifyContent: "space-between",
+              alignItems: "center",
+            }}
+          >
+            <span
+              className="muted"
+              style={{ fontSize: 12, fontWeight: 800, letterSpacing: 0.5 }}
+            >
+              {isBarcode ? `BARCODE · ${result.format}` : "QR CODE"} — পাওয়া
+              গেছে ✓
+            </span>
+            <button
+              type="button"
+              aria-label="বন্ধ করো"
+              onClick={() => {
+                setResult(null);
+                void startScanner(facing);
+              }}
+              style={{
+                background: "transparent",
+                border: 0,
+                color: "var(--ink)",
+                cursor: "pointer",
+              }}
+            >
+              <X size={19} />
+            </button>
+          </div>
+          <div
+            style={{ fontWeight: 650, marginTop: 8, wordBreak: "break-all" }}
+          >
+            {result.text}
+          </div>
+          <div
+            style={{
+              display: "flex",
+              gap: 10,
+              flexWrap: "wrap",
+              marginTop: 16,
+            }}
+          >
+            {isUrl && (
+              <a
+                className="btn"
+                href={result.text.trim()}
+                target="_blank"
+                rel="noreferrer"
+              >
+                <ExternalLink size={17} /> Link খোলো
+              </a>
+            )}
+            <button type="button" className="btn ghost" onClick={copyResult}>
+              {copied ? <Check size={17} /> : <Copy size={17} />}{" "}
+              {copied ? "Copied" : "Copy"}
+            </button>
+            {autoSaved && (
+              <span
+                style={{
+                  display: "inline-flex",
+                  alignItems: "center",
+                  gap: 6,
+                  fontWeight: 650,
+                  color: "#16a34a",
+                  padding: "11px 4px",
+                }}
+              >
+                <Check size={17} /> History-তে auto-saved
+              </span>
+            )}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                setResult(null);
+                void startScanner(facing);
+              }}
+            >
+              <RefreshCw size={17} /> আবার scan
+            </button>
+          </div>
+        </div>
+      )}
 
       <input
         ref={fileRef}
@@ -235,9 +508,6 @@ export default function ScanPage() {
           if (f) void scanFromFile(f);
         }}
       />
-      <p className="muted" style={{ fontSize: 13, marginTop: 16 }}>
-        টিপস: আলো ভালো থাকলে scan দ্রুত হয়। Barcode-এর ক্ষেত্রে code-টা বাক্সের মাঝখানে ধরো।
-      </p>
     </main>
   );
 }

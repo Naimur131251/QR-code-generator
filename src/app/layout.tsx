@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Toaster } from "sonner";
 import { Navbar } from "@/components/Navbar";
+import { Suspense } from "react";
+import { BottomNav, BottomNavView } from "@/components/BottomNav";
 import { PwaRegister } from "@/components/PwaRegister";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
@@ -49,6 +51,10 @@ export default function RootLayout({
       <body>
         <Navbar />
         {children}
+        <div className="bottom-nav-spacer" />
+        <Suspense fallback={<BottomNavView active={null} />}>
+          <BottomNav />
+        </Suspense>
         <PwaRegister />
         <Toaster richColors position="top-right" />
       </body>

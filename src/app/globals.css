@@ -73,3 +73,27 @@ html,body{overflow-x:clip}
 .theme-icon-sun{display:none!important}
 .dark .theme-icon-sun{display:grid!important}
 .dark .theme-icon-moon{display:none!important}
+
+/* ===== App shell: bottom tab bar (মোবাইলে, scanner-app style) ===== */
+.bottom-nav{display:none}
+.bottom-nav-spacer{display:none}
+@media(max-width:860px){
+  .bottom-nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:40;background:var(--nav-bg);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+  .bottom-tab{flex:1;display:grid;justify-items:center;gap:3px;padding:6px 2px;font-size:12px;font-weight:650;color:var(--muted-foreground);border-radius:12px}
+  .bottom-tab.active{color:var(--brand-strong)}
+  .bottom-nav-spacer{display:block;height:70px}
+}
+
+/* ===== Scan page: fullscreen stage + viewfinder ===== */
+.scan-stage{position:relative;height:calc(100dvh - 72px);background:#070b16;overflow:hidden}
+@media(max-width:860px){.scan-stage{height:calc(100dvh - 72px - 70px)}}
+.scan-video{position:absolute;inset:0}
+.scan-video video{width:100%!important;height:100%!important;object-fit:cover}
+.scan-frame{position:absolute;left:50%;top:50%;width:min(74vw,320px);aspect-ratio:1;transform:translate(-50%,-54%);z-index:4;pointer-events:none}
+.scan-corner{position:absolute;width:44px;height:44px;border:5px solid #f59e0b}
+.scan-corner.tl{left:0;top:0;border-right:0;border-bottom:0;border-top-left-radius:14px}
+.scan-corner.tr{right:0;top:0;border-left:0;border-bottom:0;border-top-right-radius:14px}
+.scan-corner.bl{left:0;bottom:0;border-right:0;border-top:0;border-bottom-left-radius:14px}
+.scan-corner.br{right:0;bottom:0;border-left:0;border-top:0;border-bottom-right-radius:14px}
+.scan-line{position:absolute;left:6%;right:6%;height:3px;border-radius:3px;background:#f59e0b;box-shadow:0 0 14px #f59e0baa;animation:scanmove 2.2s ease-in-out infinite}
+@keyframes scanmove{0%,100%{top:5%}50%{top:93%}}

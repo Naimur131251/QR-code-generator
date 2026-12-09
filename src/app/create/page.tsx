@@ -109,6 +109,7 @@ export default function CreatePage() {
   const [name, setName] = useState("My QR Code");
   const target = useRef<HTMLDivElement>(null);
   const qr = useRef<QRCodeStyling | null>(null);
+  const lastSavedSig = useRef<string>("");
   const payload = useMemo(() => {
     try {
       return makePayload(type, data);
@@ -216,10 +217,56 @@ export default function CreatePage() {
     );
   }
 
+  function currentSig() {
+    return mode === "barcode"
+      ? `b|${bcFormat}|${bcValue}|${bcColor}|${bcBg}|${bcWidth}|${bcHeight}|${bcShowValue}|${name}`
+      : `q|${type}|${payload}|${color}|${bg}|${dot}|${size}|${level}|${name}`;
+  }
+
+  /** Download হলেই History-তে auto-save; একই content আবার হলে duplicate নয়। */
+  async function autoSaveHistory() {
+    const sig = currentSig();
+    if (sig === lastSavedSig.current) return;
+    if (mode === "barcode") {
+      if (bcError) return;
+      await saveStatic({
+        id: crypto.randomUUID(),
+        name,
+        type: "barcode",
+        kind: "barcode",
+        format: bcFormat,
+        content: { value: bcValue.trim(), format: bcFormat },
+        payload: bcValue.trim(),
+        design: {
+          color: bcColor,
+          bg: bcBg,
+          width: String(bcWidth),
+          height: String(bcHeight),
+          showValue: String(bcShowValue),
+        },
+        createdAt: new Date().toISOString(),
+      });
+    } else {
+      if (!payload) return;
+      await saveStatic({
+        id: crypto.randomUUID(),
+        name,
+        type,
+        kind: "qr",
+        content: data,
+        payload,
+        design: { color, bg, dot, size, level },
+        createdAt: new Date().toISOString(),
+      });
+    }
+    lastSavedSig.current = sig;
+  }
+
   async function downloadQr(extension: "png" | "jpeg" | "svg") {
     if (!payload) return toast.error("Enter valid QR information first");
     try {
       await qr.current?.download({ name: fileSlug(), extension });
+      void autoSaveHistory();
       toast.success("QR downloaded");
     } catch {
       toast.error("Download failed");
@@ -236,6 +283,7 @@ export default function CreatePage() {
           { type: "image/svg+xml" },
         );
         triggerDownload(URL.createObjectURL(blob), `${fileSlug()}.svg`);
+        void autoSaveHistory();
       } else {
         if (!bcCanvas.current) return;
         bcCanvas.current.toBlob(
@@ -245,6 +293,7 @@ export default function CreatePage() {
               URL.createObjectURL(blob),
               `${fileSlug()}.${kind === "png" ? "png" : "jpg"}`,
             );
+            void autoSaveHistory();
           },
           kind === "png" ? "image/png" : "image/jpeg",
           0.95,
@@ -284,6 +333,7 @@ export default function CreatePage() {
         },
         createdAt: new Date().toISOString(),
       });
+      lastSavedSig.current = currentSig();
       return toast.success("Barcode saved to this browser");
     }
     if (!payload) return toast.error("Enter valid QR information first");
@@ -297,6 +347,7 @@ export default function CreatePage() {
       design: { color, bg, dot, size, level },
       createdAt: new Date().toISOString(),
     });
+    lastSavedSig.current = currentSig();
     toast.success("Saved to this browser");
   }
 
