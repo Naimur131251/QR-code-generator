@@ -11,8 +11,7 @@ import {
   Globe,
   Contact,
   Mail,
-  MessageCircle,
-} from "lucide-react";
+  MessageCircle, ScanLine} from "lucide-react";
 const features = [
   {
     icon: Palette,
@@ -98,12 +97,15 @@ export default function Home() {
               <Link className="btn" href="/create">
                 Start creating <ArrowUpRight size={18} />
               </Link>
+              <Link className="btn" href="/scan" style={{ background: "#0ea5e9" }}>
+                Scan QR / Barcode <ScanLine size={18} />
+              </Link>
               <Link className="btn ghost" href="/my-qr">
                 Explore QR manager
               </Link>
             </div>
             <div className="muted" style={{ fontSize: 13, marginTop: 22 }}>
-              ✓ Static QR codes · ✓ 8 barcode formats · ✓ Dynamic QR links · ✓
+              ✓ Camera scan · ✓ Static QR codes · ✓ 8 barcode formats · ✓ Dynamic QR links · ✓
               PNG, JPG & SVG
             </div>
           </div>

@@ -1,11 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { History, Home, LayoutGrid, Menu, Plus, X } from "lucide-react";
+import { History, Home, LayoutGrid, Menu, Plus, ScanLine, X } from "lucide-react";
 
 const links = [
   { href: "/", label: "Home", icon: Home },
   { href: "/create", label: "Create", icon: Plus },
+  { href: "/scan", label: "Scan", icon: ScanLine },
   { href: "/my-qr", label: "My QR Codes", icon: LayoutGrid },
   { href: "/history", label: "History", icon: History },
 ];

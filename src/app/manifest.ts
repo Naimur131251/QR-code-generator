@@ -12,6 +12,14 @@ export default function manifest(): MetadataRoute.Manifest {
     background_color: "#f7f8fc",
     theme_color: "#5b5ce2",
     categories: ["productivity", "utilities"],
+    shortcuts: [
+      {
+        name: "Scan QR / Barcode",
+        short_name: "Scan",
+        url: "/scan",
+        icons: [{ src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+      },
+    ],
     icons: [
       {
         src: "/icons/icon-192.png",

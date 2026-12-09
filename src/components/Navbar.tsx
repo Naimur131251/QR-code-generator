@@ -57,6 +57,9 @@ export function Navbar() {
           <Link className="navlink" href="/create">
             Create
           </Link>
+          <Link className="navlink" href="/scan">
+            Scan
+          </Link>
           <Link className="navlink" href="/my-qr">
             My QR Codes
           </Link>
