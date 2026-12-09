@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { QrCode, Plus } from "lucide-react";
+import { Plus } from "lucide-react";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { InstallButton } from "@/components/InstallButton";
 import { MobileMenu } from "@/components/MobileMenu";
@@ -38,15 +38,133 @@ export function Navbar() {
         >
           <span
             style={{
-              background: "var(--brand-soft)",
+              // background: "var(--brand-soft)",
               color: "var(--brand-strong)",
-              padding: 9,
+              // padding: 9,
               borderRadius: 12,
               display: "grid",
               placeItems: "center",
             }}
           >
-            <QrCode size={22} />
+            <svg
+              width="35"
+              height="35"
+              viewBox="0 0 200 200"
+              fill="none"
+              xmlns="http://www.w3.org/2000/svg"
+            >
+              {/* নীল রঙের বাইরের ব্যাকগ্রাউন্ড */}
+              <rect width="200" height="200" rx="40" fill="#5B67E8" />
+
+              {/* সাদা রাউন্ডেড ব্যাকগ্রাউন্ড বক্স */}
+              <rect
+                x="28"
+                y="28"
+                width="136"
+                height="136"
+                rx="30"
+                fill="#FFFFFF"
+              />
+
+              {/* উপরের বাম পাশের QR স্কয়ার */}
+              <rect
+                x="46"
+                y="46"
+                width="52"
+                height="52"
+                rx="11"
+                stroke="#181924"
+                strokeWidth="10"
+              />
+              <rect
+                x="63"
+                y="63"
+                width="18"
+                height="18"
+                rx="4"
+                fill="#181924"
+              />
+
+              {/* উপরের ডান পাশের QR স্কয়ার */}
+              <rect
+                x="110"
+                y="46"
+                width="52"
+                height="52"
+                rx="11"
+                stroke="#181924"
+                strokeWidth="10"
+              />
+              <rect
+                x="127"
+                y="63"
+                width="18"
+                height="18"
+                rx="4"
+                fill="#181924"
+              />
+
+              {/* নিচের বাম পাশের QR স্কয়ার */}
+              <rect
+                x="46"
+                y="110"
+                width="52"
+                height="52"
+                rx="11"
+                stroke="#181924"
+                strokeWidth="10"
+              />
+              <rect
+                x="63"
+                y="127"
+                width="18"
+                height="18"
+                rx="4"
+                fill="#181924"
+              />
+
+              {/* নিচের ডান পাশের ৫টি ছোট ডট */}
+              <rect
+                x="112"
+                y="112"
+                width="16"
+                height="16"
+                rx="4"
+                fill="#181924"
+              />
+              <rect
+                x="146"
+                y="112"
+                width="16"
+                height="16"
+                rx="4"
+                fill="#181924"
+              />
+              <rect
+                x="134"
+                y="132"
+                width="16"
+                height="16"
+                rx="4"
+                fill="#181924"
+              />
+              <rect
+                x="112"
+                y="152"
+                width="16"
+                height="16"
+                rx="4"
+                fill="#181924"
+              />
+              <rect
+                x="148"
+                y="152"
+                width="16"
+                height="16"
+                rx="4"
+                fill="#181924"
+              />
+            </svg>
           </span>
           <span>
             <span style={{ color: "var(--brand-strong)" }}>N</span>Scan

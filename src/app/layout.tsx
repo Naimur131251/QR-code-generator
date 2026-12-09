@@ -7,6 +7,7 @@ import { BottomNav, BottomNavView } from "@/components/BottomNav";
 import { PwaRegister } from "@/components/PwaRegister";
 import { Geist } from "next/font/google";
 import { cn } from "@/lib/utils";
+import SplashScreen from "@/components/SplashScreen";
 
 const geist = Geist({ subsets: ["latin"], variable: "--font-sans" });
 
@@ -49,6 +50,7 @@ export default function RootLayout({
       style={{ colorScheme: "dark" }}
     >
       <body>
+        <SplashScreen />
         <Navbar />
         {children}
         <div className="bottom-nav-spacer" />
